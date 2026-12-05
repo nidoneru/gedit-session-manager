@@ -4,6 +4,8 @@
 
 #include "sessionmanager-i18n.h"
 
+#include <gio/gio.h>
+
 /* セッションファイルの読み込み上限（16 MiB） */
 #define SESSIONMANAGER_XML_MAX_SIZE ((gsize) 16 * 1024 * 1024)
 
@@ -400,7 +402,7 @@ sessionmanager_xml_load (
 		g_set_error (
 			error,
 			G_IO_ERROR,
-			G_IO_ERROR_TOO_LARGE,
+			G_IO_ERROR_FAILED,
 			"%s",
 			sessionmanager_translate (
 				"The session file is too large",
