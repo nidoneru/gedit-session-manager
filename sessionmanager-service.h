@@ -8,6 +8,13 @@
 
 G_BEGIN_DECLS
 
+/*
+ * Saves @session.
+ *
+ * Ownership: this function takes ownership of @session in all
+ * cases, whether saving succeeds or fails. The caller must not
+ * use or free @session after calling this function.
+ */
 gboolean
 sessionmanager_save_session (
 	SessionmanagerSession *session,
