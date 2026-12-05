@@ -148,6 +148,104 @@ sessionmanager_save_dialog_response (
 			return;
 		}
 
+		/*
+		 * 同名のセッションが既にある場合は、無言で上書きせず
+		 * 確認します。
+		 */
+		{
+			SessionmanagerSessionStore *existing_store;
+			GError *load_error = NULL;
+
+			existing_store = sessionmanager_load_session_store (
+				&load_error
+			);
+
+			g_clear_error (
+				&load_error
+			);
+
+			if (existing_store != NULL)
+			{
+				gboolean exists;
+
+				exists =
+					sessionmanager_session_store_find (
+						existing_store,
+						name
+					) != NULL;
+
+				sessionmanager_session_store_free (
+					existing_store
+				);
+
+				if (exists)
+				{
+					GtkWidget *confirm_dialog;
+					gchar *message;
+					gint response;
+
+					message =
+						sessionmanager_format_duplicate_session_name (
+							name
+						);
+
+					confirm_dialog = gtk_message_dialog_new (
+						GTK_WINDOW (dialog->widget),
+						GTK_DIALOG_MODAL |
+						GTK_DIALOG_DESTROY_WITH_PARENT,
+						GTK_MESSAGE_WARNING,
+						GTK_BUTTONS_NONE,
+						"%s",
+						sessionmanager_translate (
+							"Overwrite the existing session?",
+							"既存のセッションを上書きしますか？"
+						)
+					);
+
+					gtk_message_dialog_format_secondary_text (
+						GTK_MESSAGE_DIALOG (confirm_dialog),
+						"%s",
+						message
+					);
+
+					g_free (
+						message
+					);
+
+					gtk_dialog_add_buttons (
+						GTK_DIALOG (confirm_dialog),
+						sessionmanager_translate ("Cancel", "キャンセル"),
+						GTK_RESPONSE_CANCEL,
+						sessionmanager_translate ("Overwrite", "上書き"),
+						GTK_RESPONSE_ACCEPT,
+						NULL
+					);
+
+					gtk_dialog_set_default_response (
+						GTK_DIALOG (confirm_dialog),
+						GTK_RESPONSE_CANCEL
+					);
+
+					response = gtk_dialog_run (
+						GTK_DIALOG (confirm_dialog)
+					);
+
+					gtk_widget_destroy (
+						confirm_dialog
+					);
+
+					if (response != GTK_RESPONSE_ACCEPT)
+					{
+						g_free (
+							name
+						);
+
+						return;
+					}
+				}
+			}
+		}
+
 		session = sessionmanager_capture_window (
 			dialog->window,
 			name
