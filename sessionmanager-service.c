@@ -182,25 +182,25 @@ sessionmanager_rename_session (
 		old_name
 	) == NULL)
 	{
-{
-		gchar *message;
+		{
+			gchar *message;
 
-		message = sessionmanager_format_session_not_found (
-			old_name
-		);
+			message = sessionmanager_format_session_not_found (
+				old_name
+			);
 
-		g_set_error (
-			error,
-			G_IO_ERROR,
-			G_IO_ERROR_NOT_FOUND,
-			"%s",
-			message
-		);
+			g_set_error (
+				error,
+				G_IO_ERROR,
+				G_IO_ERROR_NOT_FOUND,
+				"%s",
+				message
+			);
 
-		g_free (
-			message
-		);
-	}
+			g_free (
+				message
+			);
+		}
 
 		sessionmanager_session_store_free (store);
 		return FALSE;
@@ -318,25 +318,25 @@ sessionmanager_delete_session (
 		name
 	))
 	{
-{
-		gchar *message;
+		{
+			gchar *message;
 
-		message = sessionmanager_format_session_not_found (
-			name
-		);
+			message = sessionmanager_format_session_not_found (
+				name
+			);
 
-		g_set_error (
-			error,
-			G_IO_ERROR,
-			G_IO_ERROR_NOT_FOUND,
-			"%s",
-			message
-		);
+			g_set_error (
+				error,
+				G_IO_ERROR,
+				G_IO_ERROR_NOT_FOUND,
+				"%s",
+				message
+			);
 
-		g_free (
-			message
-		);
-	}
+			g_free (
+				message
+			);
+		}
 
 		sessionmanager_session_store_free (store);
 		return FALSE;
@@ -395,25 +395,25 @@ sessionmanager_restore_session (
 
 	if (session == NULL)
 	{
-{
-		gchar *message;
+		{
+			gchar *message;
 
-		message = sessionmanager_format_session_not_found (
-			name
-		);
+			message = sessionmanager_format_session_not_found (
+				name
+			);
 
-		g_set_error (
-			error,
-			G_IO_ERROR,
-			G_IO_ERROR_NOT_FOUND,
-			"%s",
-			message
-		);
+			g_set_error (
+				error,
+				G_IO_ERROR,
+				G_IO_ERROR_NOT_FOUND,
+				"%s",
+				message
+			);
 
-		g_free (
-			message
-		);
-	}
+			g_free (
+				message
+			);
+		}
 
 		sessionmanager_session_store_free (store);
 		return FALSE;
