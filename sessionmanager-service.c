@@ -141,7 +141,69 @@ sessionmanager_rename_session (
 
 	if (store == NULL)
 	{
+		/*
+		 * ファイル自体がない場合はloadがエラーを設定しないため、
+		 * 「見つからない」として補います。
+		 */
+		if (error != NULL && *error == NULL)
+		{
+			g_set_error (
+				error,
+				G_IO_ERROR,
+				G_IO_ERROR_NOT_FOUND,
+				"セッションが見つかりません: %s",
+				old_name
+			);
+		}
 
+		return FALSE;
+	}
+
+	if (sessionmanager_session_store_find (
+		store,
+		old_name
+	) == NULL)
+	{
+		g_set_error (
+			error,
+			G_IO_ERROR,
+			G_IO_ERROR_NOT_FOUND,
+			"セッションが見つかりません: %s",
+			old_name
+		);
+
+		sessionmanager_session_store_free (store);
+		return FALSE;
+	}
+
+	if (g_ascii_strcasecmp (
+		old_name,
+		new_name
+	) != 0 &&
+	    sessionmanager_session_store_find (
+		    store,
+		    new_name
+	    ) != NULL)
+	{
+		gchar *message;
+
+		message = sessionmanager_format_duplicate_session_name (
+			new_name
+		);
+
+		g_set_error (
+			error,
+			G_IO_ERROR,
+			G_IO_ERROR_EXISTS,
+			"%s",
+			message
+		);
+
+		g_free (
+			message
+		);
+
+		sessionmanager_session_store_free (store);
 		return FALSE;
 	}
 
@@ -153,25 +215,12 @@ sessionmanager_rename_session (
 
 	if (!renamed)
 	{
-		{
-			gchar *message;
-
-			message = sessionmanager_format_duplicate_session_name (
-				new_name
-			);
-
-			g_set_error (
-				error,
-				G_IO_ERROR,
-				G_IO_ERROR_EXISTS,
-				"%s",
-				message
-			);
-
-			g_free (
-				message
-			);
-		}
+		g_set_error (
+			error,
+			G_IO_ERROR,
+			G_IO_ERROR_FAILED,
+			"セッション名を変更できませんでした。"
+		);
 
 		sessionmanager_session_store_free (store);
 		return FALSE;
