@@ -28,6 +28,8 @@ struct _GeditSessionmanagerWindowActivatablePrivate
 	guint save_idle_id;
 	guint restore_idle_id;
 
+	gboolean replacing_session;
+
 	GSimpleAction *save_session_action;
 	GSimpleAction *restore_named_session_action;
 	GSimpleAction *manage_sessions_action;
@@ -88,6 +90,8 @@ sessionmanager_manage_restore_requested (
 	self = GEDIT_SESSIONMANAGER_WINDOW_ACTIVATABLE (
 		user_data
 	);
+
+	self->priv->replacing_session = TRUE;
 
 	sessionmanager_replace_with_session_async (
 		window,
@@ -199,6 +203,16 @@ sessionmanager_save_previous_idle (
 		return G_SOURCE_REMOVE;
 	}
 
+	/*
+	 * セッション置き換え中は、タブを閉じている途中の構成を
+	 * Previous Sessionとして保存しません。置き換えが失敗した
+	 * 場合に、自動復元の元データまで消えてしまうためです。
+	 */
+	if (self->priv->replacing_session)
+	{
+		return G_SOURCE_REMOVE;
+	}
+
 	session = sessionmanager_capture_window (
 		self->priv->window,
 		SESSIONMANAGER_PREVIOUS_SESSION_NAME
@@ -234,6 +248,11 @@ sessionmanager_schedule_save (
 	GeditSessionmanagerWindowActivatable *self
 )
 {
+	if (self->priv->replacing_session)
+	{
+		return;
+	}
+
 	if (self->priv->save_idle_id != 0)
 	{
 		return;
@@ -484,6 +503,8 @@ on_restore_named_session_action (
 		NULL
 	);
 
+	self->priv->replacing_session = TRUE;
+
 	sessionmanager_replace_with_session_async (
 		self->priv->window,
 		session_name,
@@ -530,6 +551,8 @@ sessionmanager_restore_session_finished (
 
 		g_clear_error (&error);
 	}
+
+	self->priv->replacing_session = FALSE;
 
 	/*
 	 * 非同期呼び出し時に取得した参照を解放します。
@@ -880,6 +903,7 @@ gedit_sessionmanager_window_activatable_init (
 	self->priv->tab_removed_handler_id = 0;
 	self->priv->save_idle_id = 0;
 	self->priv->restore_idle_id = 0;
+	self->priv->replacing_session = FALSE;
 	self->priv->save_session_action = NULL;
 	self->priv->restore_named_session_action = NULL;
 	self->priv->manage_sessions_action = NULL;
