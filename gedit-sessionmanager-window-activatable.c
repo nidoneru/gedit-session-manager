@@ -95,7 +95,7 @@ sessionmanager_manage_restore_requested (
 		NULL,
 		(GAsyncReadyCallback)
 			sessionmanager_restore_session_finished,
-		self
+		g_object_ref (self)
 	);
 }
 
@@ -490,7 +490,7 @@ on_restore_named_session_action (
 		NULL,
 		(GAsyncReadyCallback)
 			sessionmanager_restore_session_finished,
-		self
+		g_object_ref (self)
 	);
 }
 
@@ -530,6 +530,13 @@ sessionmanager_restore_session_finished (
 
 		g_clear_error (&error);
 	}
+
+	/*
+	 * 非同期呼び出し時に取得した参照を解放します。
+	 * 呼び出し側はこのコールバックが終わるまで
+	 * selfが生存していることをこの参照で保証しています。
+	 */
+	g_object_unref (self);
 }
 
 static void
