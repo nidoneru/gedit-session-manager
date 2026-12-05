@@ -182,6 +182,12 @@ sessionmanager_storage_load_or_new (
 	return store;
 }
 
+/*
+ * 注意: 保存は「読み込み→変更→書き込み」の一連の処理で、
+ * ロックは行いません。複数のgeditプロセスが同時に保存すると、
+ * あとから書き込んだ方で上書きされ、先の変更が失われる
+ * ことがあります（既知の制限）。
+ */
 gboolean
 sessionmanager_storage_save (
 	const SessionmanagerSessionStore *store,
