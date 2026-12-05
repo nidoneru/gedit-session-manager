@@ -28,6 +28,11 @@ sessionmanager_format_delete_session (
 	const gchar *session_name
 );
 
+gchar *
+sessionmanager_format_session_not_found (
+	const gchar *session_name
+);
+
 G_END_DECLS
 
 #endif /* SESSIONMANAGER_I18N_H */

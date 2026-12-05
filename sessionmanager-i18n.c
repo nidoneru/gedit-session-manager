@@ -92,6 +92,27 @@ sessionmanager_format_delete_session (
 
 
 gchar *
+sessionmanager_format_session_not_found (
+	const gchar *session_name
+)
+{
+	g_return_val_if_fail (session_name != NULL, NULL);
+
+	if (sessionmanager_translate ("en", "ja")[0] == 'j')
+	{
+		return g_strdup_printf (
+			"セッションが見つかりません: %s",
+			session_name
+		);
+	}
+
+	return g_strdup_printf (
+		"Session not found: %s",
+		session_name
+	);
+}
+
+gchar *
 sessionmanager_format_duplicate_session_name (
 	const gchar *session_name
 )

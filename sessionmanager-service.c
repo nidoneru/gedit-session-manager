@@ -114,7 +114,11 @@ sessionmanager_rename_session (
 			error,
 			G_IO_ERROR,
 			G_IO_ERROR_PERMISSION_DENIED,
-			"Previous Session の名前は変更できません。"
+			"%s",
+			sessionmanager_translate (
+				"The name of the Previous Session cannot be changed.",
+				"Previous Session の名前は変更できません。"
+			)
 		);
 
 		return FALSE;
@@ -129,7 +133,11 @@ sessionmanager_rename_session (
 			error,
 			G_IO_ERROR,
 			G_IO_ERROR_EXISTS,
-			"Previous Session は予約済みの名前です。"
+			"%s",
+			sessionmanager_translate (
+				"\"Previous Session\" is a reserved name.",
+				"Previous Session は予約済みの名前です。"
+			)
 		);
 
 		return FALSE;
@@ -147,12 +155,22 @@ sessionmanager_rename_session (
 		 */
 		if (error != NULL && *error == NULL)
 		{
+			gchar *message;
+
+			message = sessionmanager_format_session_not_found (
+				old_name
+			);
+
 			g_set_error (
 				error,
 				G_IO_ERROR,
 				G_IO_ERROR_NOT_FOUND,
-				"セッションが見つかりません: %s",
-				old_name
+				"%s",
+				message
+			);
+
+			g_free (
+				message
 			);
 		}
 
@@ -164,13 +182,25 @@ sessionmanager_rename_session (
 		old_name
 	) == NULL)
 	{
+{
+		gchar *message;
+
+		message = sessionmanager_format_session_not_found (
+			old_name
+		);
+
 		g_set_error (
 			error,
 			G_IO_ERROR,
 			G_IO_ERROR_NOT_FOUND,
-			"セッションが見つかりません: %s",
-			old_name
+			"%s",
+			message
 		);
+
+		g_free (
+			message
+		);
+	}
 
 		sessionmanager_session_store_free (store);
 		return FALSE;
@@ -219,7 +249,11 @@ sessionmanager_rename_session (
 			error,
 			G_IO_ERROR,
 			G_IO_ERROR_FAILED,
-			"セッション名を変更できませんでした。"
+			"%s",
+			sessionmanager_translate (
+				"The session could not be renamed.",
+				"セッション名を変更できませんでした。"
+			)
 		);
 
 		sessionmanager_session_store_free (store);
@@ -260,7 +294,11 @@ sessionmanager_delete_session (
 			error,
 			G_IO_ERROR,
 			G_IO_ERROR_PERMISSION_DENIED,
-			"Previous Session は削除できません。"
+			"%s",
+			sessionmanager_translate (
+				"The Previous Session cannot be deleted.",
+				"Previous Session は削除できません。"
+			)
 		);
 
 		return FALSE;
@@ -280,13 +318,25 @@ sessionmanager_delete_session (
 		name
 	))
 	{
+{
+		gchar *message;
+
+		message = sessionmanager_format_session_not_found (
+			name
+		);
+
 		g_set_error (
 			error,
 			G_IO_ERROR,
 			G_IO_ERROR_NOT_FOUND,
-			"セッションが見つかりません: %s",
-			name
+			"%s",
+			message
 		);
+
+		g_free (
+			message
+		);
+	}
 
 		sessionmanager_session_store_free (store);
 		return FALSE;
@@ -345,13 +395,25 @@ sessionmanager_restore_session (
 
 	if (session == NULL)
 	{
+{
+		gchar *message;
+
+		message = sessionmanager_format_session_not_found (
+			name
+		);
+
 		g_set_error (
 			error,
 			G_IO_ERROR,
 			G_IO_ERROR_NOT_FOUND,
-			"セッションが見つかりません: %s",
-			name
+			"%s",
+			message
 		);
+
+		g_free (
+			message
+		);
+	}
 
 		sessionmanager_session_store_free (store);
 		return FALSE;
@@ -394,7 +456,11 @@ sessionmanager_replace_document_saved (
 			task,
 			G_IO_ERROR,
 			G_IO_ERROR_CANCELLED,
-			"文書の保存がキャンセルされたか、保存に失敗しました。"
+			"%s",
+			sessionmanager_translate (
+				"Saving the document was cancelled or failed.",
+				"文書の保存がキャンセルされたか、保存に失敗しました。"
+			)
 		);
 
 		g_object_unref (task);

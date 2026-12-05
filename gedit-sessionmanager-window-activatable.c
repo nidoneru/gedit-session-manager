@@ -147,7 +147,10 @@ sessionmanager_restore_previous_session (
 		if (error != NULL)
 		{
 			g_warning (
-				"sessionmanager: Previous Sessionの復元に失敗しました: %s",
+				sessionmanager_translate (
+				"sessionmanager: failed to restore the Previous Session: %s",
+				"sessionmanager: Previous Sessionの復元に失敗しました: %s"
+			),
 				error->message
 			);
 
@@ -233,7 +236,10 @@ sessionmanager_save_previous_idle (
 	))
 	{
 		g_warning (
-			"sessionmanager: Previous Sessionの保存に失敗しました: %s",
+			sessionmanager_translate (
+			"sessionmanager: failed to save the Previous Session: %s",
+			"sessionmanager: Previous Sessionの保存に失敗しました: %s"
+		),
 			error != NULL ? error->message : "unknown error"
 		);
 

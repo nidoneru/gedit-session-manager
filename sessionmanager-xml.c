@@ -2,6 +2,8 @@
 
 #include "sessionmanager-xml.h"
 
+#include "sessionmanager-i18n.h"
+
 /* セッションファイルの読み込み上限（16 MiB） */
 #define SESSIONMANAGER_XML_MAX_SIZE ((gsize) 16 * 1024 * 1024)
 
@@ -73,7 +75,11 @@ sessionmanager_xml_start_element (
 				error,
 				G_MARKUP_ERROR,
 				G_MARKUP_ERROR_INVALID_CONTENT,
-				"saved-sessions要素はルートに1つだけ必要です"
+				"%s",
+				sessionmanager_translate (
+					"Exactly one saved-sessions root element is required",
+					"saved-sessions要素はルートに1つだけ必要です"
+				)
 			);
 
 			return;
@@ -95,7 +101,11 @@ sessionmanager_xml_start_element (
 				error,
 				G_MARKUP_ERROR,
 				G_MARKUP_ERROR_INVALID_CONTENT,
-				"session要素が入れ子になっているか、位置が不正です"
+				"%s",
+				sessionmanager_translate (
+					"A session element is nested or in an invalid position",
+					"session要素が入れ子になっているか、位置が不正です"
+				)
 			);
 
 			return;
@@ -113,7 +123,11 @@ sessionmanager_xml_start_element (
 				error,
 				G_MARKUP_ERROR,
 				G_MARKUP_ERROR_INVALID_CONTENT,
-				"session要素に有効なname属性がありません"
+				"%s",
+				sessionmanager_translate (
+					"The session element has no valid name attribute",
+					"session要素に有効なname属性がありません"
+				)
 			);
 
 			return;
@@ -134,7 +148,10 @@ sessionmanager_xml_start_element (
 		if (data->current_session_is_duplicate)
 		{
 			g_warning (
-				"sessionmanager: 重複したセッション名を無視します: %s",
+				sessionmanager_translate (
+			"sessionmanager: ignoring a duplicate session name: %s",
+			"sessionmanager: 重複したセッション名を無視します: %s"
+		),
 				name
 			);
 		}
@@ -160,7 +177,11 @@ sessionmanager_xml_start_element (
 				error,
 				G_MARKUP_ERROR,
 				G_MARKUP_ERROR_INVALID_CONTENT,
-				"file要素がsession要素の外にあります"
+				"%s",
+				sessionmanager_translate (
+					"The file element is outside a session element",
+					"file要素がsession要素の外にあります"
+				)
 			);
 
 			return;
@@ -178,7 +199,11 @@ sessionmanager_xml_start_element (
 				error,
 				G_MARKUP_ERROR,
 				G_MARKUP_ERROR_INVALID_CONTENT,
-				"file要素に有効なpath属性がありません"
+				"%s",
+				sessionmanager_translate (
+					"The file element has no valid path attribute",
+					"file要素に有効なpath属性がありません"
+				)
 			);
 
 			return;
@@ -198,7 +223,10 @@ sessionmanager_xml_start_element (
 	 * 読み込めるようにするためです。
 	 */
 	g_warning (
-		"sessionmanager: 不明なXML要素をスキップします: %s",
+		sessionmanager_translate (
+		"sessionmanager: skipping unknown XML element: %s",
+		"sessionmanager: 不明なXML要素をスキップします: %s"
+	),
 		element_name
 	);
 
@@ -373,7 +401,11 @@ sessionmanager_xml_load (
 			error,
 			G_IO_ERROR,
 			G_IO_ERROR_TOO_LARGE,
-			"セッションファイルが大きすぎます"
+			"%s",
+			sessionmanager_translate (
+				"The session file is too large",
+				"セッションファイルが大きすぎます"
+			)
 		);
 
 		g_free (contents);
@@ -424,7 +456,11 @@ sessionmanager_xml_load (
 			error,
 			G_MARKUP_ERROR,
 			G_MARKUP_ERROR_INVALID_CONTENT,
-			"saved-sessions要素がありません"
+			"%s",
+			sessionmanager_translate (
+				"The saved-sessions element is missing",
+				"saved-sessions要素がありません"
+			)
 		);
 
 		sessionmanager_session_store_free (store);
