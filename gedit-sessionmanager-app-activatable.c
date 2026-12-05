@@ -133,6 +133,15 @@ gedit_sessionmanager_app_activatable_dispose (
 		object
 	);
 
+	/*
+	 * deactivateを経ずにdisposeされる場合でも、
+	 * 解放済みポインタを返さないようにします。
+	 */
+	if (active_instance == self)
+	{
+		active_instance = NULL;
+	}
+
 	g_clear_object (
 		&self->priv->menu_extension
 	);
@@ -244,6 +253,14 @@ gedit_sessionmanager_app_activatable_refresh_menu (
 	{
 		gedit_menu_extension_remove_items (
 			self->priv->menu_extension
+		);
+
+		/*
+		 * activate()で新しい拡張が代入されるため、
+		 * 古い拡張はここで解放します。
+		 */
+		g_clear_object (
+			&self->priv->menu_extension
 		);
 	}
 
