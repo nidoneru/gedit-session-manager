@@ -77,21 +77,39 @@ sessionmanager_restore_window (
 	for (i = 0; i < session->files->len; i++)
 	{
 		const gchar *uri;
+		GFile *location;
 
 		uri = g_ptr_array_index (
 			session->files,
 			i
 		);
 
+		/*
+		 * 通常はURIですが、素のファイルパスが書かれている
+		 * 場合はパスとして解釈します。
+		 */
+		if (g_strstr_len (uri, -1, "://") != NULL)
+		{
+			location = g_file_new_for_uri (uri);
+		}
+		else
+		{
+			location = g_file_new_for_path (uri);
+		}
+
 		locations = g_slist_prepend (
 			locations,
-			g_file_new_for_uri (uri)
+			location
 		);
 	}
 
+	/*
+	 * 空のセッションの復元は、開くファイルがないだけで
+	 * 失敗ではありません。
+	 */
 	if (locations == NULL)
 	{
-		return FALSE;
+		return TRUE;
 	}
 
 	locations = g_slist_reverse (locations);
