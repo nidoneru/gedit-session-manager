@@ -78,7 +78,6 @@ sessionmanager_manage_populate_list (
 {
 	SessionmanagerSessionStore *store;
 	guint i;
-	guint named_session_count = 0;
 
 	store = sessionmanager_load_session_store (
 		error
@@ -118,37 +117,11 @@ sessionmanager_manage_populate_list (
 			GTK_CONTAINER (dialog->list_box),
 			row
 		);
-
-		named_session_count++;
 	}
 
 	sessionmanager_session_store_free (
 		store
 	);
-
-	if (named_session_count == 0)
-	{
-		GtkWidget *label;
-
-		label = gtk_label_new (
-			sessionmanager_translate ("No saved sessions.", "保存済みのセッションはありません。")
-		);
-
-		gtk_widget_set_sensitive (
-			label,
-			FALSE
-		);
-
-		gtk_widget_set_margin_top (label, 12);
-		gtk_widget_set_margin_bottom (label, 12);
-		gtk_widget_set_margin_start (label, 12);
-		gtk_widget_set_margin_end (label, 12);
-
-		gtk_container_add (
-			GTK_CONTAINER (dialog->list_box),
-			label
-		);
-	}
 
 	return TRUE;
 }
@@ -505,6 +478,14 @@ sessionmanager_manage_rename_clicked (
 		GTK_ALIGN_START
 	);
 
+	gtk_box_pack_start (
+		GTK_BOX (box),
+		label,
+		FALSE,
+		FALSE,
+		0
+	);
+
 	entry = gtk_entry_new ();
 
 	gtk_entry_set_text (
@@ -637,6 +618,11 @@ sessionmanager_manage_rename_clicked (
 				GTK_LABEL (row_label),
 				new_name
 			);
+
+			gtk_widget_set_tooltip_text (
+				row_label,
+				new_name
+			);
 		}
 	}
 
@@ -710,11 +696,22 @@ sessionmanager_manage_key_pressed (
 
 	dialog = user_data;
 
-	if (sessionmanager_manage_get_selected_session_name (
-		dialog
-	) == NULL)
 	{
-		return GDK_EVENT_PROPAGATE;
+		gchar *selected_name;
+
+		selected_name =
+			sessionmanager_manage_get_selected_session_name (
+				dialog
+			);
+
+		if (selected_name == NULL)
+		{
+			return GDK_EVENT_PROPAGATE;
+		}
+
+		g_free (
+			selected_name
+		);
 	}
 
 	if (event->keyval == GDK_KEY_F2)
@@ -872,6 +869,33 @@ sessionmanager_manage_dialog_new (
 		GTK_LIST_BOX (dialog->list_box),
 		GTK_SELECTION_SINGLE
 	);
+
+	/*
+	 * 「セッションがありません」の表示はプレースホルダとして
+	 * 設定します。行として追加すると選択できてしまい、
+	 * その文字列がセッション名として操作対象になるためです。
+	 */
+	{
+		GtkWidget *placeholder;
+
+		placeholder = gtk_label_new (
+			sessionmanager_translate ("No saved sessions.", "保存済みのセッションはありません。")
+		);
+
+		gtk_widget_set_margin_top (placeholder, 12);
+		gtk_widget_set_margin_bottom (placeholder, 12);
+		gtk_widget_set_margin_start (placeholder, 12);
+		gtk_widget_set_margin_end (placeholder, 12);
+
+		gtk_list_box_set_placeholder (
+			GTK_LIST_BOX (dialog->list_box),
+			placeholder
+		);
+
+		gtk_widget_show (
+			placeholder
+		);
+	}
 
 	dialog->restore_button = gtk_button_new_with_mnemonic (
 		sessionmanager_translate ("Restore", "復元")
