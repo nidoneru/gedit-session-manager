@@ -2,10 +2,17 @@
 
 #include "sessionmanager-xml.h"
 
+/* セッションファイルの読み込み上限（16 MiB） */
+#define SESSIONMANAGER_XML_MAX_SIZE ((gsize) 16 * 1024 * 1024)
+
 typedef struct
 {
 	SessionmanagerSessionStore *store;
 	SessionmanagerSession *current_session;
+	gboolean current_session_is_duplicate;
+	gboolean seen_root;
+	gint depth;
+	guint unknown_depth;
 } SessionmanagerXmlParserData;
 
 static const gchar *
@@ -47,14 +54,52 @@ sessionmanager_xml_start_element (
 
 	(void) context;
 
+	data->depth++;
+
+	/*
+	 * 未知要素の内側は、入れ子も含めてすべて読み飛ばします。
+	 */
+	if (data->unknown_depth > 0)
+	{
+		data->unknown_depth++;
+		return;
+	}
+
 	if (g_strcmp0 (element_name, "saved-sessions") == 0)
 	{
+		if (data->depth != 1 || data->seen_root)
+		{
+			g_set_error (
+				error,
+				G_MARKUP_ERROR,
+				G_MARKUP_ERROR_INVALID_CONTENT,
+				"saved-sessions要素はルートに1つだけ必要です"
+			);
+
+			return;
+		}
+
+		data->seen_root = TRUE;
+
 		return;
 	}
 
 	if (g_strcmp0 (element_name, "session") == 0)
 	{
 		const gchar *name;
+
+		if (data->depth != 2 ||
+		    data->current_session != NULL)
+		{
+			g_set_error (
+				error,
+				G_MARKUP_ERROR,
+				G_MARKUP_ERROR_INVALID_CONTENT,
+				"session要素が入れ子になっているか、位置が不正です"
+			);
+
+			return;
+		}
 
 		name = sessionmanager_xml_find_attribute (
 			attribute_names,
@@ -76,10 +121,30 @@ sessionmanager_xml_start_element (
 
 		data->current_session = sessionmanager_session_new (name);
 
-		sessionmanager_session_store_add (
-			data->store,
-			data->current_session
-		);
+		/*
+		 * 同名のセッションが既にある場合は最初のものを残し、
+		 * 重複分はセッション要素の終了時に破棄します。
+		 */
+		data->current_session_is_duplicate =
+			sessionmanager_session_store_find (
+				data->store,
+				name
+			) != NULL;
+
+		if (data->current_session_is_duplicate)
+		{
+			g_warning (
+				"sessionmanager: 重複したセッション名を無視します: %s",
+				name
+			);
+		}
+		else
+		{
+			sessionmanager_session_store_add (
+				data->store,
+				data->current_session
+			);
+		}
 
 		return;
 	}
@@ -88,7 +153,8 @@ sessionmanager_xml_start_element (
 	{
 		const gchar *path;
 
-		if (data->current_session == NULL)
+		if (data->depth != 3 ||
+		    data->current_session == NULL)
 		{
 			g_set_error (
 				error,
@@ -126,13 +192,17 @@ sessionmanager_xml_start_element (
 		return;
 	}
 
-	g_set_error (
-		error,
-		G_MARKUP_ERROR,
-		G_MARKUP_ERROR_UNKNOWN_ELEMENT,
-		"不明なXML要素です: %s",
+	/*
+	 * 未知の要素はエラーにせず読み飛ばします。将来の形式や
+	 * 他のツールが要素を追加しても、ファイル全体を
+	 * 読み込めるようにするためです。
+	 */
+	g_warning (
+		"sessionmanager: 不明なXML要素をスキップします: %s",
 		element_name
 	);
+
+	data->unknown_depth = 1;
 }
 
 static void
@@ -148,10 +218,29 @@ sessionmanager_xml_end_element (
 	(void) context;
 	(void) error;
 
+	if (data->unknown_depth > 0)
+	{
+		data->unknown_depth--;
+		data->depth--;
+
+		return;
+	}
+
 	if (g_strcmp0 (element_name, "session") == 0)
 	{
+		if (data->current_session_is_duplicate)
+		{
+			sessionmanager_session_free (
+				data->current_session
+			);
+
+			data->current_session_is_duplicate = FALSE;
+		}
+
 		data->current_session = NULL;
 	}
+
+	data->depth--;
 }
 
 gboolean
@@ -278,10 +367,28 @@ sessionmanager_xml_load (
 		return NULL;
 	}
 
+	if (length > SESSIONMANAGER_XML_MAX_SIZE)
+	{
+		g_set_error (
+			error,
+			G_IO_ERROR,
+			G_IO_ERROR_TOO_LARGE,
+			"セッションファイルが大きすぎます"
+		);
+
+		g_free (contents);
+
+		return NULL;
+	}
+
 	store = sessionmanager_session_store_new ();
 
 	data.store = store;
 	data.current_session = NULL;
+	data.current_session_is_duplicate = FALSE;
+	data.seen_root = FALSE;
+	data.depth = 0;
+	data.unknown_depth = 0;
 
 	context = g_markup_parse_context_new (
 		&parser,
@@ -310,6 +417,31 @@ sessionmanager_xml_load (
 
 	g_markup_parse_context_free (context);
 	g_free (contents);
+
+	if (!data.seen_root)
+	{
+		g_set_error (
+			error,
+			G_MARKUP_ERROR,
+			G_MARKUP_ERROR_INVALID_CONTENT,
+			"saved-sessions要素がありません"
+		);
+
+		sessionmanager_session_store_free (store);
+
+		return NULL;
+	}
+
+	/*
+	 * 重複セッションの破棄はend_elementで行いますが、
+	 * 念のため残っている場合はここで解放します。
+	 */
+	if (data.current_session_is_duplicate)
+	{
+		sessionmanager_session_free (
+			data.current_session
+		);
+	}
 
 	return store;
 }

@@ -29,8 +29,9 @@ Example:
 The `name` attribute is required and must not be empty.
 
 Session names are expected to be unique. Normal Session Manager operations
-preserve this condition, but the XML parser does not reject duplicate names
-in a manually edited file.
+preserve this condition. If a manually edited file contains duplicate
+names anyway, the parser keeps the first session with each name and
+ignores the later duplicates.
 
 For normal Session Manager operations, session names are compared
 case-insensitively for ASCII letters. For example, `Work`, `work`, and
@@ -86,21 +87,25 @@ The current parser accepts the following elements:
 - `session`
 - `file`
 
-Unknown XML elements cause a loading error.
+Unknown XML elements are skipped with a warning, including any elements
+nested inside them, so that files extended by newer versions or other
+tools remain readable.
 
 Unknown attributes are ignored.
 
 Loading also fails when:
 
+- the root element is not exactly one `saved-sessions` element;
+- a `session` element is nested inside another element, or a `session`
+  element appears outside the root element;
 - a `session` element has no valid `name` attribute;
 - a `file` element appears outside a `session` element;
 - a `file` element has no valid `path` attribute;
+- the file is larger than 16 MiB;
 - the XML is not well formed.
 
-The parser does not currently enforce all structural rules of the format.
-For example, it does not explicitly verify that there is exactly one
-`saved-sessions` root element, and it does not reject duplicate session
-names.
+Duplicate session names are not an error: only the first session with a
+given name is kept.
 
 ## Compatibility policy
 
