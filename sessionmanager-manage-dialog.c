@@ -343,7 +343,7 @@ sessionmanager_manage_delete_clicked (
 		sessionmanager_translate ("Cancel", "キャンセル"),
 		GTK_RESPONSE_CANCEL,
 		sessionmanager_translate ("Delete", "削除"),
-		GTK_RESPONSE_DELETE_EVENT,
+		GTK_RESPONSE_ACCEPT,
 		NULL
 	);
 
@@ -360,7 +360,7 @@ sessionmanager_manage_delete_clicked (
 		confirm_dialog
 	);
 
-	if (response != GTK_RESPONSE_DELETE_EVENT)
+	if (response != GTK_RESPONSE_ACCEPT)
 	{
 		g_free (
 			session_name
