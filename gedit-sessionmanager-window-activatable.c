@@ -298,6 +298,60 @@ sessionmanager_watch_document (
 	);
 }
 
+static void
+sessionmanager_unwatch_all_documents (
+	GeditSessionmanagerWindowActivatable *self
+)
+{
+	GList *documents;
+	GList *item;
+
+	documents = gedit_window_get_documents (
+		self->priv->window
+	);
+
+	for (item = documents; item != NULL; item = item->next)
+	{
+		GtkSourceFile *source_file;
+
+		source_file = gedit_document_get_file (
+			GEDIT_DOCUMENT (item->data)
+		);
+
+		g_signal_handlers_disconnect_by_func (
+			source_file,
+			G_CALLBACK (on_document_location_changed),
+			self
+		);
+	}
+
+	g_list_free (documents);
+}
+
+static void
+sessionmanager_destroy_dialogs (
+	GeditSessionmanagerWindowActivatable *self
+)
+{
+	if (self->priv->save_session_dialog != NULL)
+	{
+		gtk_widget_destroy (
+			self->priv->save_session_dialog
+		);
+
+		self->priv->save_session_dialog = NULL;
+	}
+
+	if (self->priv->manage_sessions_dialog != NULL)
+	{
+		gtk_widget_destroy (
+			self->priv->manage_sessions_dialog
+		);
+
+		self->priv->manage_sessions_dialog = NULL;
+	}
+}
+
 /* ---- タブ構成の変更を監視 ---- */
 
 static void
@@ -749,24 +803,7 @@ gedit_sessionmanager_window_activatable_dispose (
 		self->priv->save_idle_id = 0;
 	}
 
-	if (self->priv->save_session_dialog != NULL)
-	{
-		gtk_widget_destroy (
-			self->priv->save_session_dialog
-		);
-
-		self->priv->save_session_dialog = NULL;
-	}
-
-
-	if (self->priv->manage_sessions_dialog != NULL)
-	{
-		gtk_widget_destroy (
-			self->priv->manage_sessions_dialog
-		);
-
-		self->priv->manage_sessions_dialog = NULL;
-	}
+	sessionmanager_destroy_dialogs (self);
 
 	g_clear_object (
 		&self->priv->save_session_action
@@ -1028,6 +1065,15 @@ gedit_sessionmanager_window_activatable_deactivate (
 
 		self->priv->tab_removed_handler_id = 0;
 	}
+
+	/*
+	 * activateで接続したドキュメント監視をすべて外し、
+	 * 開いているダイアログも閉じます。これをしないと、
+	 * プラグインを無効化したあとも自動保存が動き続けます。
+	 */
+	sessionmanager_unwatch_all_documents (self);
+
+	sessionmanager_destroy_dialogs (self);
 }
 
 static void
